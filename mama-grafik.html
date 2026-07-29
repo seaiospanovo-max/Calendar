@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Календарь 🌙</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF6F1;
+    --blush:#F4DDDE;
+    --blush-deep:#EAC0C4;
+    --lavender:#E7E1F5;
+    --lavender-deep:#C9B8E8;
+    --mint:#DCEEE4;
+    --sage:#5C9276;
+    --sage-deep:#3F7059;
+    --coral:#D66666;
+    --gold:#DFA23B;
+    --ink:#4A4453;
+    --ink-soft:#8A8093;
+    --white:#FFFFFF;
+    --shadow: 0 6px 18px rgba(150, 120, 140, 0.14);
+    --radius: 20px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Nunito', sans-serif;
+    background: linear-gradient(160deg, var(--cream) 0%, var(--blush) 45%, var(--lavender) 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    min-height:100vh;
+    padding-bottom: 60px;
+  }
+  h1,h2,h3, .display{
+    font-family:'Quicksand', sans-serif;
+    font-weight:700;
+  }
+  ::selection{ background: var(--lavender-deep); }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:16px;
+    padding: 22px 28px 10px 28px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .moon{
+    width:46px; height:46px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--lavender-deep) 70%);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; box-shadow: var(--shadow);
+    animation: float 5s ease-in-out infinite;
+  }
+  @keyframes float{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+  .brand h1{ margin:0; font-size:26px; color:var(--ink); }
+  .brand p{ margin:2px 0 0 0; font-size:13px; color:var(--ink-soft); }
+
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    padding: 0 28px 18px 28px;
+  }
+  button, select, input{ font-family:'Nunito', sans-serif; }
+  .pill-btn{
+    border:none; background: var(--white); color:var(--ink);
+    padding:9px 16px; border-radius: 999px; cursor:pointer;
+    font-weight:700; font-size:13.5px; box-shadow: var(--shadow);
+    transition: transform .15s ease, box-shadow .15s ease;
+    display:flex; align-items:center; gap:6px;
+    white-space:nowrap;
+  }
+  .pill-btn:hover{ transform: translateY(-2px); box-shadow: 0 10px 20px rgba(150,120,140,0.2); }
+  .pill-btn.active{ background: var(--ink); color:#fff; }
+  .segment{ display:flex; background: var(--white); border-radius:999px; box-shadow: var(--shadow); padding:4px; gap:4px; }
+  .segment button{ border:none; background:transparent; padding:7px 14px; border-radius:999px; cursor:pointer; font-weight:700; font-size:13px; color:var(--ink-soft); }
+  .segment button.active{ background: var(--lavender-deep); color:#fff; }
+  .year-stepper{ display:flex; align-items:center; gap:8px; background:var(--white); border-radius:999px; padding:4px 6px; box-shadow: var(--shadow); }
+  .year-stepper button{ border:none; background:var(--lavender); color:var(--ink); width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:16px; font-weight:700; }
+  .year-stepper span{ font-weight:700; min-width:52px; text-align:center; }
+  select.month-select{ border:none; background:var(--white); border-radius:999px; padding:9px 14px; box-shadow: var(--shadow); font-weight:700; color:var(--ink); cursor:pointer; }
+
+  /* ---------- Calendar grid ---------- */
+  .cal-wrap{ padding: 0 28px; }
+  .months-grid{ display:grid; gap:22px; }
+  .months-grid.g3{ grid-template-columns: repeat(3, 1fr); }
+  .months-grid.g1{ grid-template-columns: 1fr; max-width:520px; margin:0 auto; }
+  @media (max-width: 980px){ .months-grid.g3{ grid-template-columns: repeat(2, 1fr);} }
+  @media (max-width: 640px){
+    .months-grid.g3{ grid-template-columns: 1fr;}
+    .topbar,.toolbar,.cal-wrap{padding-left:14px;padding-right:14px;}
+    .topbar{ padding-top:16px; gap:12px; }
+    .brand h1{ font-size:22px; }
+    .brand .moon{ width:40px; height:40px; font-size:19px; }
+    .toolbar{ gap:8px; }
+    .year-stepper span{ min-width:44px; font-size:14px; }
+    .segment button{ padding:7px 10px; font-size:12px; }
+    .month-select{ padding:9px 10px; font-size:13px; }
+    .pill-btn{ padding:8px 13px; font-size:12.5px; flex:1 1 auto; justify-content:center; }
+    .legend{ margin-left:14px; margin-right:14px; gap:10px; font-size:11.5px; }
+    .day-cell{ font-size:12px; }
+    .modal{ padding:20px 16px; border-radius:20px; }
+    .popover{ max-width: calc(100vw - 24px); }
+  }
+  @media (max-width: 400px){
+    .weekdays span{ font-size:10px; }
+    .day-cell{ font-size:11px; }
+  }
+  input, select, button{ touch-action: manipulation; }
+
+  .month-card{
+    background: var(--white); border-radius: var(--radius); padding: 16px 14px 18px 14px;
+    box-shadow: var(--shadow);
+  }
+  .month-card h3{ margin:0 0 10px 4px; font-size:17px; color:var(--ink); display:flex; align-items:center; gap:6px;}
+  .weekdays{ display:grid; grid-template-columns: repeat(7,1fr); margin-bottom:4px; }
+  .weekdays span{ text-align:center; font-size:11px; font-weight:700; color:var(--ink-soft); }
+  .weekdays span.weekend{ color: var(--blush-deep); }
+  .days{ display:grid; grid-template-columns: repeat(7,1fr); gap:4px; }
+  .day-cell{
+    position:relative; aspect-ratio: 1/1; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; user-select:none; background: var(--cream); transition: background .15s ease, transform .1s ease;
+    font-size:13.5px;
+  }
+  .day-cell.empty{ background:transparent; cursor:default; }
+  .day-cell:not(.empty):hover{ background: var(--lavender); transform: scale(1.06); z-index:2; }
+  .day-cell .num{ font-weight:600; color: var(--ink); pointer-events:none; }
+  .day-cell.today{ box-shadow: inset 0 0 0 2px var(--gold); }
+
+  .num.work-day{ color: var(--sage); font-weight:700; }
+  .num.work-night{ color: var(--sage-deep); font-weight:900; }
+  .num.off{ color: var(--ink); font-weight:500; }
+  .num.holiday{ color: var(--coral); font-weight:700; }
+  .num.holiday.work-day, .num.holiday.work-night{ color: var(--coral); font-weight:900; }
+  .num.vacation{ color: var(--lavender-deep); font-weight:700; font-style:italic; }
+
+  .shift-icon{ position:absolute; bottom:2px; right:3px; font-size:9px; opacity:.85; pointer-events:none; }
+  .bday-icon{ position:absolute; top:-1px; left:1px; font-size:12px; pointer-events:none; }
+  .task-dot{ position:absolute; bottom:2px; left:3px; width:5px; height:5px; border-radius:50%; background: var(--lavender-deep); pointer-events:none; }
+  .photo-dot{ position:absolute; bottom:2px; left:10px; font-size:8px; pointer-events:none; }
+
+  .bday-icon.rainbow{
+    background: linear-gradient(90deg,#ff8a8a,#ffd18a,#fff08a,#8affb0,#8ad4ff,#c48aff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter: drop-shadow(0 0 3px rgba(255,255,255,.8));
+    animation: glow 1.6s ease-in-out infinite;
+  }
+  @keyframes glow{ 0%,100%{ filter: drop-shadow(0 0 1px rgba(255,255,255,.6)); } 50%{ filter: drop-shadow(0 0 5px rgba(255,255,255,.95)); } }
+  .bday-icon.rainbow:hover{ animation: salute .5s ease; }
+  @keyframes salute{ 0%{transform:scale(1) rotate(0)} 30%{transform:scale(1.5) rotate(-12deg)} 60%{transform:scale(1.5) rotate(12deg)} 100%{transform:scale(1) rotate(0)} }
+
+  /* ---------- Legend ---------- */
+  .legend{
+    margin: 22px 28px 0 28px; background: var(--white); border-radius: var(--radius); padding:14px 18px;
+    box-shadow: var(--shadow); display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; color:var(--ink-soft);
+  }
+  .legend b{ color:var(--ink); }
+  .legend .item{ display:flex; align-items:center; gap:6px; }
+
+  /* ---------- Popover ---------- */
+  .popover{
+    position:fixed; z-index:50; background:var(--white); border-radius:16px; box-shadow: 0 12px 30px rgba(100,80,100,.25);
+    padding:14px 16px; max-width:280px; font-size:13px; display:none;
+  }
+  .popover h4{ margin:0 0 6px 0; font-size:14px; }
+  .popover .row{ margin-bottom:4px; }
+  .popover .muted{ color:var(--ink-soft); font-size:12px; }
+  .popover .edit-btn{ margin-top:8px; width:100%; }
+  .popover .photo-thumb{ width:100%; border-radius:10px; margin-top:6px; display:block; }
+  .popover .cap{ font-size:11.5px; color:var(--ink-soft); margin-top:2px; }
+
+  /* ---------- Modal ---------- */
+  .overlay{ position:fixed; inset:0; background: rgba(74,68,83,0.35); backdrop-filter: blur(2px); display:none; align-items:center; justify-content:center; z-index:100; padding:16px;}
+  .modal{ background: var(--cream); border-radius: 24px; padding:24px 26px; max-width:480px; width:100%; max-height:86vh; overflow-y:auto; box-shadow: 0 20px 50px rgba(80,60,80,.3); }
+  .modal h2{ margin-top:0; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .modal .close{ float:right; background:none; border:none; font-size:20px; cursor:pointer; color:var(--ink-soft); }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:12.5px; font-weight:700; color:var(--ink-soft); margin-bottom:4px; }
+  .field input[type=text], .field input[type=date], .field input[type=number], .field input[type=time]{
+    width:100%; padding:9px 12px; border-radius:12px; border:1.5px solid var(--blush-deep); background:#fff; font-size:14px; color:var(--ink);
+  }
+  .field input[type=checkbox]{ margin-right:6px; }
+  .inline{ display:flex; gap:8px; }
+  .inline > *{ flex:1; }
+  .list-item{ display:flex; align-items:center; justify-content:space-between; background:#fff; border-radius:12px; padding:8px 12px; margin-bottom:6px; font-size:13.5px; }
+  .list-item .del{ background:none; border:none; color:var(--coral); cursor:pointer; font-size:15px; }
+  .save-btn{ background: var(--sage); color:#fff; border:none; padding:10px 18px; border-radius:14px; font-weight:700; cursor:pointer; margin-top:4px; }
+  .save-btn.secondary{ background: var(--lavender-deep); }
+  .hint{ font-size:12px; color:var(--ink-soft); line-height:1.5; margin-bottom:10px; }
+  hr.sep{ border:none; border-top:1px dashed var(--blush-deep); margin:16px 0; }
+  .photo-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top:8px; }
+  .photo-grid .ph{ position:relative; }
+  .photo-grid img{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; }
+  .photo-grid .cap{ font-size:10px; color:var(--ink-soft); margin-top:2px; }
+  .photo-grid .del{ position:absolute; top:-6px; right:-6px; background:var(--coral); color:#fff; border:none; border-radius:50%; width:18px; height:18px; font-size:11px; cursor:pointer; }
+  .day-title{ font-size:14px; color:var(--ink-soft); margin-bottom:14px; }
+  .empty-note{ text-align:center; color:var(--ink-soft); padding:60px 20px; font-size:15px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="moon">🌙</div>
+    <div>
+      <h1>Календарь</h1>
+      <p>чтобы найти время позвонить тем, кто близок 💤</p>
+    </div>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="pill-btn" id="btnSchedule">⚙️ Настроить график</button>
+    <button class="pill-btn" id="btnBdays">🎂 Дни рождения</button>
+    <button class="pill-btn" id="btnVac">🌴 Отпуск</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="year-stepper">
+    <button id="yearPrev">‹</button>
+    <span id="yearLabel">2026</span>
+    <button id="yearNext">›</button>
+  </div>
+  <div class="segment" id="viewSegment">
+    <button data-view="month">Месяц</button>
+    <button data-view="half">Полгода</button>
+    <button data-view="year">Год</button>
+  </div>
+  <select class="month-select" id="monthSelect"></select>
+</div>
+
+<div class="cal-wrap">
+  <div class="months-grid" id="monthsGrid"></div>
+</div>
+
+<div class="legend" id="legend">
+  <div class="item"><b style="color:var(--sage)">12</b> день</div>
+  <div class="item"><b style="color:var(--sage-deep); font-weight:900">12</b> ночь</div>
+  <div class="item"><b style="color:var(--ink)">12</b> отдых</div>
+  <div class="item"><b style="color:var(--coral)">12</b> праздник</div>
+  <div class="item"><b style="color:var(--coral); font-weight:900">12</b> работает в праздник</div>
+  <div class="item"><b style="color:var(--lavender-deep); font-style:italic">12</b> отпуск</div>
+  <div class="item">⭐ день рождения (зелёная — в рабочий день)</div>
+  <div class="item">🌈⭐ юбилей / именинников несколько</div>
+  <div class="item">🎂 ваш день рождения</div>
+  <div class="item">• есть дела &nbsp; 📷 есть фото</div>
+</div>
+
+<!-- Popover -->
+<div class="popover" id="popover"></div>
+
+<!-- Day modal -->
+<div class="overlay" id="dayOverlay">
+  <div class="modal" id="dayModal">
+    <button class="close" data-close="dayOverlay">✕</button>
+    <h2 id="dayModalTitle">📅 День</h2>
+    <div class="day-title" id="dayModalSubtitle"></div>
+
+    <div class="field">
+      <label>Добавить дело</label>
+      <div class="inline">
+        <input type="time" id="taskTime">
+        <input type="text" id="taskTitle" placeholder="Например: врач, звонок...">
+      </div>
+      <button class="save-btn" id="addTaskBtn" style="margin-top:8px;">+ Добавить дело</button>
+    </div>
+    <div id="taskList"></div>
+
+    <hr class="sep">
+
+    <div class="field">
+      <label>Добавить фото на память</label>
+      <input type="file" id="photoInput" accept="image/*" multiple>
+      <input type="text" id="photoCaption" placeholder="Подпись к фото (необязательно)" style="margin-top:8px;">
+      <button class="save-btn secondary" id="addPhotoBtn" style="margin-top:8px;">+ Добавить фото</button>
+    </div>
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+</div>
+
+<!-- Schedule modal -->
+<div class="overlay" id="scheduleOverlay">
+  <div class="modal">
+    <button class="close" data-close="scheduleOverlay">✕</button>
+    <h2>⚙️ График работы</h2>
+    <p class="hint">Укажи дату, когда мама впервые выходит в <b>день</b> — точку отсчёта. Дальше сайт сам посчитает: день → ночь → отдых → отдых → снова день, и так по кругу.</p>
+    <div class="field">
+      <label>Первый день смены "день"</label>
+      <input type="date" id="startDateInput">
+    </div>
+    <button class="save-btn" id="saveScheduleBtn">Сохранить</button>
+
+    <hr class="sep">
+    <h2 style="font-size:16px;">➕ Свои праздники / выходные</h2>
+    <p class="hint">Если какого-то праздника (например, Курбан-айт в другом году) нет в календаре — добавь его сюда вручную.</p>
+    <div class="inline">
+      <input type="date" id="customHolDate">
+      <input type="text" id="customHolName" placeholder="Название">
+    </div>
+    <button class="save-btn secondary" id="addCustomHolBtn" style="margin-top:8px;">+ Добавить</button>
+    <div id="customHolList" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- Birthdays modal -->
+<div class="overlay" id="bdayOverlay">
+  <div class="modal">
+    <button class="close" data-close="bdayOverlay">✕</button>
+    <h2>🎂 Дни рождения</h2>
+    <div class="field">
+      <label>Имя</label>
+      <input type="text" id="bdayName" placeholder="Например: Айгуль">
+    </div>
+    <div class="field">
+      <label>Дата рождения</label>
+      <input type="date" id="bdayDate">
+    </div>
+    <div class="field">
+      <label><input type="checkbox" id="bdayIsMe"> Это мой день рождения (покажется тортиком 🎂)</label>
+    </div>
+    <button class="save-btn" id="addBdayBtn">+ Добавить</button>
+    <hr class="sep">
+    <div id="bdayList"></div>
+  </div>
+</div>
+
+<!-- Vacation modal -->
+<div class="overlay" id="vacOverlay">
+  <div class="modal">
+    <button class="close" data-close="vacOverlay">✕</button>
+    <h2>🌴 Отпуск</h2>
+    <p class="hint">Дни отпуска отобразятся сиреневым цветом — в эти дни мама не работает, даже если по графику должна.</p>
+    <div class="inline">
+      <div class="field"><label>С</label><input type="date" id="vacStart"></div>
+      <div class="field"><label>По</label><input type="date" id="vacEnd"></div>
+    </div>
+    <button class="save-btn" id="addVacBtn">+ Добавить отпуск</button>
+    <hr class="sep">
+    <div id="vacList"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const WEEKDAYS = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+
+let state = {
+  startDate: null,          // 'YYYY-MM-DD' first "day" shift
+  vacations: [],            // [{start,end}]
+  birthdays: [],            // [{name, date:'YYYY-MM-DD', isMe}]
+  events: [],               // [{date:'YYYY-MM-DD', time, title}]
+  photos: [],               // [{date:'YYYY-MM-DD', caption, data}]
+  customHolidays: [],       // [{date:'YYYY-MM-DD', name}]
+  view: 'year',
+  year: new Date().getFullYear(),
+  month: new Date().getMonth()
+};
+
+let dataVersion = 'new';
+let saveTimer = null;
+
+async function loadState(){
+  try{
+    const res = await window.storage.get('shift-calendar-data', false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      state = Object.assign(state, parsed);
+    }
+  }catch(e){ /* first run, no data yet */ }
+  render();
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 400);
+}
+async function saveState(){
+  try{
+    await window.storage.set('shift-calendar-data', JSON.stringify(state), false);
+  }catch(e){ console.error('Ошибка сохранения', e); }
+}
+
+// ---------- date helpers ----------
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function toKey(y,m,d){ return `${y}-${pad(m+1)}-${pad(d)}`; }
+function parseKey(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); }
+function daysBetween(a,b){ return Math.round((b - a) / 86400000); }
+function todayKey(){ const t=new Date(); return toKey(t.getFullYear(), t.getMonth(), t.getDate()); }
+
+function shiftStatus(key){
+  if(!state.startDate) return null;
+  // vacation overrides
+  for(const v of state.vacations){
+    if(key >= v.start && key <= v.end) return 'vacation';
+  }
+  const start = parseKey(state.startDate);
+  const cur = parseKey(key);
+  const diff = daysBetween(start, cur);
+  let mod = diff % 4;
+  if(mod < 0) mod += 4;
+  if(mod === 0) return 'day';
+  if(mod === 1) return 'night';
+  return 'off';
+}
+
+const FIXED_HOLIDAYS = [
+  [1,1,"Новый год"], [1,2,"Новый год"], [1,7,"Рождество Христово"],
+  [3,8,"Международный женский день"],
+  [3,21,"Наурыз мейрамы"], [3,22,"Наурыз мейрамы"], [3,23,"Наурыз мейрамы"],
+  [5,1,"День единства народа Казахстана"], [5,7,"День защитника Отечества"], [5,9,"День Победы"],
+  [7,6,"День Столицы"],
+  [8,30,"День Конституции"],
+  [12,16,"День Независимости"],
+];
+// Курбан-айт (переходящая дата по лунному календарю) — известные даты
+const KURBAN_AIT = { 2024:[6,17], 2025:[6,6], 2026:[5,27], 2027:[5,17] };
+
+function getHolidayName(year, month, day){
+  for(const [m,d,name] of FIXED_HOLIDAYS){
+    if(m===month+1 && d===day) return name;
+  }
+  const ka = KURBAN_AIT[year];
+  if(ka && ka[0]===month+1 && ka[1]===day) return "Курбан-айт";
+  const key = toKey(year, month, day);
+  const custom = state.customHolidays.find(h => h.date === key);
+  if(custom) return custom.name;
+  return null;
+}
+
+function getBirthdaysFor(key){
+  const [,mm,dd] = key.split('-');
+  return state.birthdays.filter(b=>{
+    const bd = b.date.split('-');
+    return bd[1]===mm && bd[2]===dd;
+  }).map(b=>{
+    const byear = Number(b.date.split('-')[0]);
+    const targetYear = Number(key.split('-')[0]);
+    const age = targetYear - byear;
+    return { name:b.name, isMe:b.isMe, age, isJubilee: age>0 && age%5===0 };
+  });
+}
+
+function getTasksFor(key){ return state.events.filter(e=>e.date===key).sort((a,b)=>(a.time||'').localeCompare(b.time||'')); }
+function getPhotosFor(key){ return state.photos.filter(p=>p.date===key); }
+
+// ---------- rendering ----------
+function render(){
+  document.getElementById('yearLabel').textContent = state.year;
+  document.querySelectorAll('#viewSegment button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view === state.view);
+  });
+
+  const monthSelect = document.getElementById('monthSelect');
+  monthSelect.innerHTML = MONTHS.map((m,i)=>`<option value="${i}" ${i===state.month?'selected':''}>${m}</option>`).join('');
+  monthSelect.style.display = state.view === 'year' ? 'none' : 'inline-block';
+
+  const grid = document.getElementById('monthsGrid');
+  grid.className = 'months-grid ' + (state.view==='year' ? 'g3' : state.view==='half' ? 'g3' : 'g1');
+  grid.innerHTML = '';
+
+  let monthsToShow = [];
+  if(state.view==='year'){ for(let i=0;i<12;i++) monthsToShow.push(i); }
+  else if(state.view==='half'){
+    let startM = state.month;
+    for(let i=0;i<6;i++) monthsToShow.push((startM+i)%12);
+  } else { monthsToShow = [state.month]; }
+
+  monthsToShow.forEach(m=>{
+    grid.appendChild(buildMonthCard(state.year, m));
+  });
+}
+
+function buildMonthCard(year, month){
+  const card = document.createElement('div');
+  card.className = 'month-card';
+  const h3 = document.createElement('h3');
+  h3.textContent = MONTHS[month] + ' ' + year;
+  card.appendChild(h3);
+
+  const wk = document.createElement('div'); wk.className='weekdays';
+  WEEKDAYS.forEach((w,i)=>{
+    const s = document.createElement('span');
+    s.textContent = w;
+    if(i>=5) s.classList.add('weekend');
+    wk.appendChild(s);
+  });
+  card.appendChild(wk);
+
+  const daysWrap = document.createElement('div'); daysWrap.className='days';
+  const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+  const leading = (firstDay===0) ? 6 : firstDay-1;
+  const totalDays = new Date(year, month+1, 0).getDate();
+
+  for(let i=0;i<leading;i++){
+    const e = document.createElement('div'); e.className='day-cell empty';
+    daysWrap.appendChild(e);
+  }
+
+  for(let d=1; d<=totalDays; d++){
+    const key = toKey(year, month, d);
+    daysWrap.appendChild(buildDayCell(year, month, d, key));
+  }
+  card.appendChild(daysWrap);
+  return card;
+}
+
+function buildDayCell(year, month, day, key){
+  const cell = document.createElement('div');
+  cell.className = 'day-cell';
+  cell.dataset.key = key;
+  if(key === todayKey()) cell.classList.add('today');
+
+  const status = shiftStatus(key);
+  const holidayName = getHolidayName(year, month, day);
+  const bdays = getBirthdaysFor(key);
+  const tasks = getTasksFor(key);
+  const photos = getPhotosFor(key);
+
+  const num = document.createElement('span');
+  num.className = 'num';
+  num.textContent = day;
+  if(status === 'vacation') num.classList.add('vacation');
+  else if(status === 'day') num.classList.add('work-day');
+  else if(status === 'night') num.classList.add('work-night');
+  else if(status === 'off') num.classList.add('off');
+  if(holidayName) num.classList.add('holiday');
+  cell.appendChild(num);
+
+  if(status === 'day'){ const ic=document.createElement('span'); ic.className='shift-icon'; ic.textContent='☀️'; cell.appendChild(ic); }
+  if(status === 'night'){ const ic=document.createElement('span'); ic.className='shift-icon'; ic.textContent='🌙'; cell.appendChild(ic); }
+
+  const me = bdays.find(b=>b.isMe);
+  const others = bdays.filter(b=>!b.isMe);
+  if(me){
+    const ic = document.createElement('span'); ic.className='bday-icon'; ic.textContent='🎂';
+    cell.appendChild(ic);
+  } else if(others.length){
+    const ic = document.createElement('span'); ic.className='bday-icon';
+    const rainbow = others.length>1 || others.some(o=>o.isJubilee);
+    if(rainbow) ic.classList.add('rainbow');
+    else if(status==='day' || status==='night') ic.style.color = 'var(--sage)';
+    ic.textContent = '⭐';
+    cell.appendChild(ic);
+  }
+
+  if(tasks.length){ const dot=document.createElement('span'); dot.className='task-dot'; cell.appendChild(dot); }
+  if(photos.length){ const dot=document.createElement('span'); dot.className='photo-dot'; dot.textContent='📷'; cell.appendChild(dot); }
+
+  cell.addEventListener('click', (ev)=> showPopover(ev, key, year, month, day));
+  cell.addEventListener('dblclick', ()=> openDayModal(key, year, month, day));
+
+  return cell;
+}
+
+// ---------- popover ----------
+function showPopover(ev, key, year, month, day){
+  const pop = document.getElementById('popover');
+  const status = shiftStatus(key);
+  const holidayName = getHolidayName(year, month, day);
+  const bdays = getBirthdaysFor(key);
+  const tasks = getTasksFor(key);
+  const photos = getPhotosFor(key);
+
+  const statusLabel = {
+    'day':'☀️ Смена: день', 'night':'🌙 Смена: ночь', 'off':'💤 Отдых', 'vacation':'🌴 Отпуск'
+  }[status] || 'График не задан';
+
+  let html = `<h4>${day} ${MONTHS[month]} ${year}</h4>`;
+  html += `<div class="row muted">${statusLabel}</div>`;
+  if(holidayName) html += `<div class="row" style="color:var(--coral); font-weight:700;">🎉 ${holidayName}</div>`;
+  bdays.forEach(b=>{
+    const jub = b.isJubilee ? ' — юбилей! 🎉' : '';
+    html += `<div class="row">${b.isMe?'🎂':'⭐'} ${b.name}${b.age>0?', '+b.age+' лет':''}${jub}</div>`;
+  });
+  if(tasks.length){
+    html += `<hr class="sep" style="margin:8px 0;">`;
+    tasks.forEach(t=>{ html += `<div class="row">📝 ${t.time?('<b>'+t.time+'</b> — '):''}${t.title}</div>`; });
+  }
+  if(photos.length){
+    html += `<hr class="sep" style="margin:8px 0;">`;
+    photos.forEach(p=>{
+      html += `<img class="photo-thumb" src="${p.data}">`;
+      if(p.caption) html += `<div class="cap">${p.caption}</div>`;
+    });
+  }
+  html += `<button class="save-btn edit-btn" data-key="${key}" data-y="${year}" data-m="${month}" data-d="${day}">✏️ Добавить / изменить</button>`;
+  pop.innerHTML = html;
+  pop.style.display = 'block';
+
+  const rect = ev.currentTarget.getBoundingClientRect();
+  let left = rect.left;
+  let top = rect.bottom + 8;
+  const popRect = pop.getBoundingClientRect();
+  if(left + 280 > window.innerWidth) left = window.innerWidth - 290;
+  if(top + popRect.height > window.innerHeight) top = rect.top - popRect.height - 8;
+  pop.style.left = Math.max(8,left)+'px';
+  pop.style.top = Math.max(8,top)+'px';
+
+  pop.querySelector('.edit-btn').addEventListener('click', (e)=>{
+    const t = e.currentTarget;
+    pop.style.display='none';
+    openDayModal(t.dataset.key, Number(t.dataset.y), Number(t.dataset.m), Number(t.dataset.d));
+  });
+  ev.stopPropagation();
+}
+document.addEventListener('click', (e)=>{
+  const pop = document.getElementById('popover');
+  if(!pop.contains(e.target) && !e.target.closest('.day-cell')){ pop.style.display='none'; }
+});
+
+// ---------- day modal ----------
+let activeDayKey = null;
+function openDayModal(key, year, month, day){
+  document.getElementById('popover').style.display='none';
+  activeDayKey = key;
+  document.getElementById('dayModalTitle').textContent = `📅 ${day} ${MONTHS[month]} ${year}`;
+  const status = shiftStatus(key);
+  const holidayName = getHolidayName(year, month, day);
+  const statusLabel = {'day':'☀️ Рабочий день','night':'🌙 Рабочая ночь','off':'💤 Отдых','vacation':'🌴 Отпуск'}[status] || 'График не задан';
+  document.getElementById('dayModalSubtitle').textContent = statusLabel + (holidayName ? ' · 🎉 '+holidayName : '');
+  renderTaskList();
+  renderPhotoGrid();
+  document.getElementById('taskTime').value='';
+  document.getElementById('taskTitle').value='';
+  document.getElementById('photoCaption').value='';
+  document.getElementById('photoInput').value='';
+  document.getElementById('dayOverlay').style.display='flex';
+}
+
+function renderTaskList(){
+  const wrap = document.getElementById('taskList');
+  const tasks = getTasksFor(activeDayKey);
+  wrap.innerHTML = tasks.map((t,i)=>{
+    const idx = state.events.indexOf(t);
+    return `<div class="list-item"><span>${t.time?('<b>'+t.time+'</b> — '):''}${t.title}</span><button class="del" data-idx="${idx}">✕</button></div>`;
+  }).join('') || '<div class="hint">Пока дел не добавлено.</div>';
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.events.splice(Number(btn.dataset.idx),1);
+      scheduleSave(); renderTaskList(); render();
+    });
+  });
+}
+
+function renderPhotoGrid(){
+  const wrap = document.getElementById('photoGrid');
+  const photos = getPhotosFor(activeDayKey);
+  wrap.innerHTML = photos.map(p=>{
+    const idx = state.photos.indexOf(p);
+    return `<div class="ph"><img src="${p.data}"><button class="del" data-idx="${idx}">✕</button>${p.caption?('<div class="cap">'+p.caption+'</div>'):''}</div>`;
+  }).join('');
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.photos.splice(Number(btn.dataset.idx),1);
+      scheduleSave(); renderPhotoGrid(); render();
+    });
+  });
+}
+
+document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+  const title = document.getElementById('taskTitle').value.trim();
+  if(!title) return;
+  const time = document.getElementById('taskTime').value;
+  state.events.push({date: activeDayKey, time, title});
+  document.getElementById('taskTitle').value='';
+  document.getElementById('taskTime').value='';
+  scheduleSave(); renderTaskList(); render();
+});
+
+function resizeImage(file, maxW=800, quality=0.72){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > maxW){ h = Math.round(h * (maxW/w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('addPhotoBtn').addEventListener('click', async ()=>{
+  const files = document.getElementById('photoInput').files;
+  if(!files.length) return;
+  const caption = document.getElementById('photoCaption').value.trim();
+  for(const file of files){
+    try{
+      const data = await resizeImage(file);
+      state.photos.push({date: activeDayKey, caption, data});
+    }catch(e){ console.error(e); }
+  }
+  document.getElementById('photoInput').value='';
+  document.getElementById('photoCaption').value='';
+  scheduleSave(); renderPhotoGrid(); render();
+});
+
+// ---------- schedule modal ----------
+document.getElementById('btnSchedule').addEventListener('click', ()=>{
+  document.getElementById('startDateInput').value = state.startDate || '';
+  renderCustomHolidays();
+  document.getElementById('scheduleOverlay').style.display='flex';
+});
+document.getElementById('saveScheduleBtn').addEventListener('click', ()=>{
+  const v = document.getElementById('startDateInput').value;
+  if(v){ state.startDate = v; scheduleSave(); render(); }
+  document.getElementById('scheduleOverlay').style.display='none';
+});
+document.getElementById('addCustomHolBtn').addEventListener('click', ()=>{
+  const date = document.getElementById('customHolDate').value;
+  const name = document.getElementById('customHolName').value.trim();
+  if(!date || !name) return;
+  state.customHolidays.push({date, name});
+  document.getElementById('customHolDate').value='';
+  document.getElementById('customHolName').value='';
+  scheduleSave(); renderCustomHolidays(); render();
+});
+function renderCustomHolidays(){
+  const wrap = document.getElementById('customHolList');
+  wrap.innerHTML = state.customHolidays.map((h,i)=>`<div class="list-item"><span>${h.date} — ${h.name}</span><button class="del" data-idx="${i}">✕</button></div>`).join('');
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ state.customHolidays.splice(Number(btn.dataset.idx),1); scheduleSave(); renderCustomHolidays(); render(); });
+  });
+}
+
+// ---------- birthdays modal ----------
+document.getElementById('btnBdays').addEventListener('click', ()=>{
+  renderBdayList();
+  document.getElementById('bdayOverlay').style.display='flex';
+});
+document.getElementById('addBdayBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('bdayName').value.trim();
+  const date = document.getElementById('bdayDate').value;
+  const isMe = document.getElementById('bdayIsMe').checked;
+  if(!name || !date) return;
+  state.birthdays.push({name, date, isMe});
+  document.getElementById('bdayName').value='';
+  document.getElementById('bdayDate').value='';
+  document.getElementById('bdayIsMe').checked=false;
+  scheduleSave(); renderBdayList(); render();
+});
+function renderBdayList(){
+  const wrap = document.getElementById('bdayList');
+  wrap.innerHTML = state.birthdays.map((b,i)=>{
+    const d = b.date.split('-');
+    return `<div class="list-item"><span>${b.isMe?'🎂':'⭐'} ${b.name} — ${d[2]}.${d[1]}.${d[0]}</span><button class="del" data-idx="${i}">✕</button></div>`;
+  }).join('') || '<div class="hint">Пока никого не добавили.</div>';
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ state.birthdays.splice(Number(btn.dataset.idx),1); scheduleSave(); renderBdayList(); render(); });
+  });
+}
+
+// ---------- vacation modal ----------
+document.getElementById('btnVac').addEventListener('click', ()=>{
+  renderVacList();
+  document.getElementById('vacOverlay').style.display='flex';
+});
+document.getElementById('addVacBtn').addEventListener('click', ()=>{
+  const start = document.getElementById('vacStart').value;
+  const end = document.getElementById('vacEnd').value;
+  if(!start || !end || end < start) return;
+  state.vacations.push({start, end});
+  document.getElementById('vacStart').value='';
+  document.getElementById('vacEnd').value='';
+  scheduleSave(); renderVacList(); render();
+});
+function renderVacList(){
+  const wrap = document.getElementById('vacList');
+  wrap.innerHTML = state.vacations.map((v,i)=>`<div class="list-item"><span>🌴 ${v.start} — ${v.end}</span><button class="del" data-idx="${i}">✕</button></div>`).join('') || '<div class="hint">Отпусков пока нет.</div>';
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ state.vacations.splice(Number(btn.dataset.idx),1); scheduleSave(); renderVacList(); render(); });
+  });
+}
+
+// ---------- generic overlay close ----------
+document.querySelectorAll('[data-close]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{ document.getElementById(btn.dataset.close).style.display='none'; });
+});
+document.querySelectorAll('.overlay').forEach(ov=>{
+  ov.addEventListener('click', (e)=>{ if(e.target===ov) ov.style.display='none'; });
+});
+
+// ---------- toolbar controls ----------
+document.getElementById('yearPrev').addEventListener('click', ()=>{ state.year--; scheduleSave(); render(); });
+document.getElementById('yearNext').addEventListener('click', ()=>{ state.year++; scheduleSave(); render(); });
+document.getElementById('monthSelect').addEventListener('change', (e)=>{ state.month = Number(e.target.value); scheduleSave(); render(); });
+document.querySelectorAll('#viewSegment button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{ state.view = btn.dataset.view; scheduleSave(); render(); });
+});
+
+loadState();
+})();
+</script>
+</body>
+</html>
